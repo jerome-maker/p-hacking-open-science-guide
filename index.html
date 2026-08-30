@@ -1,0 +1,1028 @@
+<!DOCTYPE html>
+<html lang="zh-TW" class="scroll-smooth">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>研究生學術研究指南：拆解 p-hacking 與實踐開放科學</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script>
+        window.MathJax = {
+            tex: {
+                inlineMath: [['$', '$'], ['\\(', '\\)']],
+                displayMath: [['$$', '$$'], ['\\[', '\\]']]
+            },
+            options: {
+                skipHtmlTags: ['script', 'noscript', 'style', 'textarea', 'pre']
+            }
+        };
+    </script>
+    <script id="MathJax-script" async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-chtml.js"></script>
+    <meta name="description" content="研究生學術研究指南：以互動模擬與統計推導拆解 p-hacking、研究者自由度與可重現性危機，並提供預先註冊、檢定力分析、多重檢定校正等開放科學實作規範。">
+    <style>
+        .no-scrollbar {
+            -ms-overflow-style: none;
+            scrollbar-width: none;
+        }
+        .no-scrollbar::-webkit-scrollbar {
+            display: none;
+        }
+        .chart-container {
+            position: relative;
+            width: 100%;
+            max-width: 650px;
+            margin-left: auto;
+            margin-right: auto;
+            height: 320px;
+            max-height: 380px;
+        }
+        @media (min-width: 768px) {
+            .chart-container {
+                height: 350px;
+            }
+        }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-800 font-sans leading-relaxed antialiased">
+
+    <header class="bg-gradient-to-r from-indigo-900 via-indigo-800 to-purple-900 text-white pt-12 pb-16 px-4 sm:px-6 lg:px-8 shadow-xl">
+        <div class="max-w-7xl mx-auto text-center">
+            <div class="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-indigo-500/30 text-indigo-200 text-xs sm:text-sm font-semibold mb-4 border border-indigo-400/30">
+                <span>🎓 研究生必備學術倫理與方法學指南</span>
+            </div>
+            <h1 class="text-3xl sm:text-5xl font-extrabold tracking-tight mb-4 leading-tight">
+                拆解 <span class="text-amber-400">$p$-hacking</span> 與實踐開放科學規範
+            </h1>
+            <p class="max-w-3xl mx-auto text-slate-200 text-base sm:text-lg mb-8 leading-relaxed">
+                告別「顯著性崇拜」，理解研究者自由度（Researcher Degrees of Freedom）如何引發假陽性膨脹，並掌握預先註冊、檢定力分析與開放數據的現代嚴謹研究流程。
+            </p>
+
+            <div class="grid grid-cols-2 md:grid-cols-4 gap-4 max-w-5xl mx-auto mt-8">
+                <div class="bg-white/10 backdrop-blur-md rounded-xl p-4 border border-white/10 text-center">
+                    <div class="text-amber-400 text-2xl sm:text-3xl font-black mb-1">$\alpha = 0.05$</div>
+                    <div class="text-xs sm:text-sm text-slate-300 font-medium">基準第一型錯誤率</div>
+                </div>
+                <div class="bg-white/10 backdrop-blur-md rounded-xl p-4 border border-white/10 text-center">
+                    <div class="text-rose-400 text-2xl sm:text-3xl font-black mb-1">64.2%</div>
+                    <div class="text-xs sm:text-sm text-slate-300 font-medium">進行 $k=20$ 次檢定之假陽性率</div>
+                </div>
+                <div class="bg-white/10 backdrop-blur-md rounded-xl p-4 border border-white/10 text-center">
+                    <div class="text-cyan-400 text-2xl sm:text-3xl font-black mb-1">36%</div>
+                    <div class="text-xs sm:text-sm text-slate-300 font-medium">心理學研究重複驗證成功率</div>
+                </div>
+                <div class="bg-white/10 backdrop-blur-md rounded-xl p-4 border border-white/10 text-center">
+                    <div class="text-emerald-400 text-2xl sm:text-3xl font-black mb-1">$1-\beta \ge 0.80$</div>
+                    <div class="text-xs sm:text-sm text-slate-300 font-medium">學界建議之最低統計檢定力</div>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <nav class="sticky top-0 z-50 bg-slate-900/90 backdrop-blur-md border-b border-slate-800 text-slate-300 text-xs sm:text-sm font-medium">
+        <div class="max-w-7xl mx-auto px-4 flex space-x-4 sm:space-x-8 overflow-x-auto py-3 no-scrollbar">
+            <a href="#concept" class="hover:text-amber-400 transition-colors whitespace-nowrap">1. 什麼是 $p$-hacking</a>
+            <a href="#degrees" class="hover:text-amber-400 transition-colors whitespace-nowrap">2. 研究者自由度</a>
+            <a href="#crisis" class="hover:text-amber-400 transition-colors whitespace-nowrap">3. 重現性危機</a>
+            <a href="#simulator" class="hover:text-amber-400 transition-colors whitespace-nowrap">4. 互動模擬器</a>
+            <a href="#protocols" class="hover:text-amber-400 transition-colors whitespace-nowrap">5. 開放科學規範</a>
+            <a href="#checklist" class="hover:text-amber-400 transition-colors whitespace-nowrap">6. 論文自我檢核</a>
+            <a href="#appendix" class="hover:text-amber-400 text-amber-300 transition-colors whitespace-nowrap">7. 附錄：重點技術解密</a>
+        </div>
+    </nav>
+
+    <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 space-y-16">
+
+        <section id="concept" class="bg-white rounded-2xl shadow-sm border border-slate-200 p-6 sm:p-8">
+            <div class="mb-6">
+                <span class="text-indigo-600 font-bold text-xs uppercase tracking-wider">概念與統計機理</span>
+                <h2 class="text-2xl sm:text-3xl font-extrabold text-slate-900 mt-1">什麼是 $p$-hacking？假陽性膨脹的數學真相</h2>
+            </div>
+            
+            <p class="text-slate-600 leading-relaxed mb-8">
+                在學術期刊審稿環境中，往往偏好發表達統計顯著（$p < 0.05$）的新穎發現，這催生了所謂的「出版偏誤（Publication Bias）」。許多研究生在面臨論文發表壓力時，會在數據分析階段反覆試探不同分析路徑，直到結果出現 $p < 0.05$。這種行為被稱為 <strong>$p$-hacking（$p$ 值操弄／數據淘金）</strong>。當未經過校正進行多次檢定時，所謂的顯著結果極可能只是隨機雜訊。
+            </p>
+
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-8 items-center">
+                <div class="space-y-4">
+                    <div class="bg-indigo-50/70 border-l-4 border-indigo-600 p-5 rounded-r-xl">
+                        <h3 class="font-bold text-indigo-950 mb-2 text-base">整體型第一型錯誤率（Family-Wise Error Rate, FWER）公式</h3>
+                        <p class="text-sm text-indigo-900 mb-3">
+                            假設每次獨立假設檢定的虛無假說（$H_0$）皆為真，在顯著水準 $\alpha = 0.05$ 下，進行 $k$ 次檢定時，至少出現一次假陽性的總機率為：
+                        </p>
+                        <div class="bg-white p-4 rounded-lg text-center font-mono text-base font-bold text-indigo-700 shadow-inner border border-indigo-100 overflow-x-auto">
+                            $$\text{FWER} = 1 - (1 - \alpha)^k = 1 - (0.95)^k$$
+                        </div>
+                    </div>
+
+                    <div class="space-y-3 text-sm text-slate-600">
+                        <p class="flex items-start gap-2">
+                            <span class="text-amber-500 font-bold">▶</span>
+                            <span><strong>單次檢定 ($k=1$)：</strong> 假陽性風險精確控制在預設的 $\alpha = 5\%$。</span>
+                        </p>
+                        <p class="flex items-start gap-2">
+                            <span class="text-amber-500 font-bold">▶</span>
+                            <span><strong>5 次試探 ($k=5$)：</strong> 假陽性風險激增至 $\text{FWER} \approx 22.6\%$，約每四到五次研究就有一次是假警報。</span>
+                        </p>
+                        <p class="flex items-start gap-2">
+                            <span class="text-amber-500 font-bold">▶</span>
+                            <span><strong>20 次試探 ($k=20$)：</strong> 假陽性風險高達 $\text{FWER} \approx 64.2\%$，「找到顯著結果」成為機率上的必然現象，而非真實效應。</span>
+                        </p>
+                    </div>
+                </div>
+
+                <div class="bg-slate-50 p-4 rounded-xl border border-slate-200">
+                    <h3 class="text-sm font-bold text-slate-700 text-center mb-2">多重檢定次數 ($k$) 與假陽性膨脹率 ($\text{FWER}$) 關係圖</h3>
+                    <div class="chart-container">
+                        <canvas id="fwerChart"></canvas>
+                    </div>
+                    <p class="text-xs text-slate-500 text-center mt-3">
+                        圖表說明：隨著研究者在未校正下嘗試的分析路徑增加，即使完全無真實效應，獲得 $p < 0.05$ 的累積機率呈指數型快速上升。
+                    </p>
+                </div>
+            </div>
+        </section>
+
+        <section id="degrees" class="bg-white rounded-2xl shadow-sm border border-slate-200 p-6 sm:p-8">
+            <div class="mb-6">
+                <span class="text-indigo-600 font-bold text-xs uppercase tracking-wider">研究常見陷阱</span>
+                <h2 class="text-2xl sm:text-3xl font-extrabold text-slate-900 mt-1">研究者自由度（Researcher Degrees of Freedom）五大常見形態</h2>
+            </div>
+
+            <p class="text-slate-600 leading-relaxed mb-8">
+                Simmons、Nelson 與 Simonsohn（2011）在 <em>False-Positive Psychology</em>（<em>Psychological Science</em>）中指出，研究者在資料整理與分析決策上擁有過高且未公開的自由度（Degrees of Freedom）。即使研究者沒有主動偽造數據，這些看似合理的「細節微調」也會嚴重偏頗研究結論：
+            </p>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                <div class="bg-slate-50 p-5 rounded-xl border border-slate-200 hover:border-indigo-300 transition-colors">
+                    <div class="flex items-center gap-3 mb-3">
+                        <div class="w-8 h-8 rounded-lg bg-amber-100 text-amber-700 flex items-center justify-center font-bold text-sm">1</div>
+                        <h3 class="font-bold text-slate-800 text-base">選擇性終止收案 (Optional Stopping)</h3>
+                    </div>
+                    <p class="text-xs sm:text-sm text-slate-600 leading-relaxed">
+                        收了 30 筆資料後偷看數據，發現 $p = 0.08$；於是再補收 10 筆，一看到 $p = 0.043$ 便立刻停手並寫論文。這違反了固定樣本數檢定前提。
+                    </p>
+                </div>
+
+                <div class="bg-slate-50 p-5 rounded-xl border border-slate-200 hover:border-indigo-300 transition-colors">
+                    <div class="flex items-center gap-3 mb-3">
+                        <div class="w-8 h-8 rounded-lg bg-indigo-100 text-indigo-700 flex items-center justify-center font-bold text-sm">2</div>
+                        <h3 class="font-bold text-slate-800 text-base">選擇性報告變數 (Selective Outcomes)</h3>
+                    </div>
+                    <p class="text-xs sm:text-sm text-slate-600 leading-relaxed">
+                        問卷中測量了 8 種心理量表指標，但在報告中隱瞞了其中 6 個未達顯著的指標，只單獨撰寫達到顯著的 2 個量表。
+                    </p>
+                </div>
+
+                <div class="bg-slate-50 p-5 rounded-xl border border-slate-200 hover:border-indigo-300 transition-colors">
+                    <div class="flex items-center gap-3 mb-3">
+                        <div class="w-8 h-8 rounded-lg bg-rose-100 text-rose-700 flex items-center justify-center font-bold text-sm">3</div>
+                        <h3 class="font-bold text-slate-800 text-base">離群值與控制變數淘金 (Outlier Fishing)</h3>
+                    </div>
+                    <p class="text-xs sm:text-sm text-slate-600 leading-relaxed">
+                        反覆切換離群值剔除標準（如 $2.0\,\text{SD}$ 或 $2.5\,\text{SD}$），或是輪流加入/移除年齡、性別控制變數，直到挑選出能讓 $p < 0.05$ 的特定組合。
+                    </p>
+                </div>
+
+                <div class="bg-slate-50 p-5 rounded-xl border border-slate-200 hover:border-indigo-300 transition-colors">
+                    <div class="flex items-center gap-3 mb-3">
+                        <div class="w-8 h-8 rounded-lg bg-cyan-100 text-cyan-700 flex items-center justify-center font-bold text-sm">4</div>
+                        <h3 class="font-bold text-slate-800 text-base">子群體任意分割 (Subgroup Slicing)</h3>
+                    </div>
+                    <p class="text-xs sm:text-sm text-slate-600 leading-relaxed">
+                        當整體樣本效果不顯著時，開始將資料拆解為「高收入組」、「男性受試者」、「25歲以下」等細分子群體，直到在某個特定子群體中發現顯著。
+                    </p>
+                </div>
+
+                <div class="bg-slate-50 p-5 rounded-xl border border-slate-200 hover:border-indigo-300 transition-colors lg:col-span-2">
+                    <div class="flex items-center gap-3 mb-3">
+                        <div class="w-8 h-8 rounded-lg bg-emerald-100 text-emerald-700 flex items-center justify-center font-bold text-sm">5</div>
+                        <h3 class="font-bold text-slate-800 text-base">事後假設 (HARKing: Hypothesizing After Results are Known)</h3>
+                    </div>
+                    <p class="text-xs sm:text-sm text-slate-600 leading-relaxed">
+                        在探索性分析中意外發現非預期的交互作用顯著，回頭修改論文的前言與假說，將這個意外發現偽裝成「一開始就預測到的理論結果」。
+                    </p>
+                </div>
+            </div>
+        </section>
+
+        <section id="crisis" class="bg-white rounded-2xl shadow-sm border border-slate-200 p-6 sm:p-8">
+            <div class="mb-6">
+                <span class="text-indigo-600 font-bold text-xs uppercase tracking-wider">科學界困境</span>
+                <h2 class="text-2xl sm:text-3xl font-extrabold text-slate-900 mt-1">學術界衝擊：可重現性危機（Replication Crisis）</h2>
+            </div>
+
+            <p class="text-slate-600 leading-relaxed mb-8">
+                當全科學界充斥著 $p$-hacking 與選擇性發表時，最直接的後果便是「期刊發表的突破性成果無法被他人重複驗證」。開放科學合作聯盟（Open Science Collaboration, OSC）在 <em>Science</em>（2015）發表的 Reproducibility Project: Psychology 針對 100 項心理學研究進行重複實驗，原始研究中有 97% 宣稱達統計顯著，但重複實驗中僅 36% 再次達到顯著。
+            </p>
+
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-8 items-center">
+                <div class="bg-slate-50 p-4 rounded-xl border border-slate-200">
+                    <h3 class="text-sm font-bold text-slate-700 text-center mb-2">主要學門期刊宣稱顯著率 vs. 獨立重複驗證成功率</h3>
+                    <div class="chart-container">
+                        <canvas id="replicationChart"></canvas>
+                    </div>
+                    <p class="text-xs text-slate-500 text-center mt-3">
+                        數據來源：心理學 = OSC (2015), <em>Science</em>, N=100；癌症生物學 = Reproducibility Project: Cancer Biology (2021), <em>eLife</em>；實驗經濟學 = Camerer et al. (2016), <em>Science</em>, N=18；社會科學 = Camerer et al. (2018), <em>Nature Human Behaviour</em>, N=21。各專案均以「原始研究曾報告顯著結果」為選樣條件，故左側長條接近 100%。
+                    </p>
+                </div>
+
+                <div class="space-y-4">
+                    <div class="bg-amber-50 border-l-4 border-amber-500 p-4 rounded-r-xl">
+                        <h4 class="font-bold text-amber-900 text-sm mb-1">對研究生的重大提示</h4>
+                        <p class="text-xs sm:text-sm text-amber-800">
+                            如果你在進行文獻回顧或重複前人文獻時，發現無法重現過去期刊上「效果極佳」的實驗結果，不要過度懷疑自己的操作能力。這極有可能是該前人文獻存在 $p$-hacking 或小樣本誇大效應（Winner's Curse）。
+                        </p>
+                    </div>
+
+                    <ul class="space-y-3 text-xs sm:text-sm text-slate-600">
+                        <li class="flex items-start gap-2">
+                            <span class="text-indigo-600 font-bold">✔</span>
+                            <span><strong>浪費資源：</strong> 後續學者耗費數年時間與龐大經費追隨「統計假象」。</span>
+                        </li>
+                        <li class="flex items-start gap-2">
+                            <span class="text-indigo-600 font-bold">✔</span>
+                            <span><strong>傷害公眾信任：</strong> 醫學或公共政策若採用了 $p$-hacked 研究結論，可能推出無效甚至有害的政策措施。</span>
+                        </li>
+                        <li class="flex items-start gap-2">
+                            <span class="text-indigo-600 font-bold">✔</span>
+                            <span><strong>審稿標準轉變：</strong> 現代頂尖期刊已逐漸提高對統計透明度與原始資料公開的要求。</span>
+                        </li>
+                    </ul>
+                </div>
+            </div>
+        </section>
+
+        <section id="simulator" class="bg-gradient-to-br from-slate-900 to-indigo-950 text-white rounded-2xl shadow-xl p-6 sm:p-8">
+            <div class="mb-6">
+                <span class="text-amber-400 font-bold text-xs uppercase tracking-wider">互動體驗</span>
+                <h2 class="text-2xl sm:text-3xl font-extrabold text-white mt-1">$p$-Hacking 實驗模擬器</h2>
+            </div>
+
+            <p class="text-slate-300 leading-relaxed mb-6 text-sm sm:text-base">
+                本模擬器將進行 1,000 次電腦模擬實驗，<strong>所有輸入數據皆由純隨機標準常態分布雜訊即時生成（虛無假說 $H_0$ 完全為真，真實效應恰為零）</strong>，每次分析以單樣本雙尾 $z$ 檢定（已知 $\sigma = 1$）計算 $p$ 值。透過調整研究者自由度設定，觀察你如何憑空「創造」出統計顯著的假結論！
+            </p>
+            <p class="text-slate-400 text-xs mb-6 leading-relaxed">
+                註：中途窺視所產生的多次分析彼此高度相關（後期樣本包含早期樣本），因此其膨脹幅度<strong>低於</strong> $1-(1-\alpha)^k$ 的獨立檢定上界；本模擬直接生成資料並逐次檢定，故呈現的是真實的序列檢定膨脹率（例如 4 次分析約 $12\text{–}13\%$，而非 $18.5\%$）。多個依變數則假設彼此獨立，膨脹率接近 $1-(0.95)^k$。
+            </p>
+
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+                <div class="bg-white/10 backdrop-blur-md p-5 rounded-xl border border-white/10 space-y-5">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-300 mb-2">1. 測量依變數數量 (Selective Outcomes)</label>
+                        <input id="simVariables" type="range" min="1" max="10" value="1" class="w-full accent-amber-400">
+                        <div class="flex justify-between text-xs text-amber-300 font-mono mt-1">
+                            <span>測量 1 個變數</span>
+                            <span id="simVariablesVal" class="font-bold">1 個</span>
+                        </div>
+                    </div>
+
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-300 mb-2">2. 中途偷看數據並停止 (Optional Stopping)</label>
+                        <select id="simPeeking" class="w-full bg-slate-800 text-white text-xs sm:text-sm rounded-lg p-2.5 border border-slate-700 focus:ring-2 focus:ring-amber-400 focus:outline-none">
+                            <option value="none">收滿樣本才分析（固定 N=100，共 1 次分析）</option>
+                            <option value="twice">中途偷看 1 次（N=50 時偷看，達標即停；共 2 次分析）</option>
+                            <option value="multiple">中途偷看 3 次（N=25, 50, 75 時偷看；共 4 次分析）</option>
+                        </select>
+                    </div>
+
+                    <button id="runSimBtn" class="w-full bg-gradient-to-r from-amber-400 to-amber-500 hover:from-amber-500 hover:to-amber-600 text-slate-950 font-bold py-3 px-4 rounded-xl transition-all shadow-lg active:scale-95 text-sm">
+                        ⚡ 開始 1,000 次數據淘金模擬
+                    </button>
+                </div>
+
+                <div class="lg:col-span-2 bg-slate-900/80 p-5 rounded-xl border border-slate-800 flex flex-col justify-between">
+                    <div>
+                        <div class="grid grid-cols-2 sm:grid-cols-3 gap-3 mb-4">
+                            <div class="bg-slate-800/80 p-3 rounded-lg border border-slate-700 text-center">
+                                <span class="text-xs text-slate-400 block">總模擬實驗次數</span>
+                                <span class="text-lg font-bold text-white font-mono">1,000 次</span>
+                            </div>
+                            <div class="bg-slate-800/80 p-3 rounded-lg border border-slate-700 text-center">
+                                <span class="text-xs text-slate-400 block">假陽性 ($p < 0.05$)</span>
+                                <span id="simFalsePositives" class="text-lg font-bold text-rose-400 font-mono">— 次</span>
+                            </div>
+                            <div class="bg-slate-800/80 p-3 rounded-lg border border-slate-700 text-center col-span-2 sm:col-span-1">
+                                <span class="text-xs text-slate-400 block">實際假陽性率</span>
+                                <span id="simRate" class="text-lg font-bold text-amber-400 font-mono">—</span>
+                            </div>
+                        </div>
+
+                        <div class="chart-container" style="height: 220px;">
+                            <canvas id="simChart"></canvas>
+                        </div>
+                    </div>
+                    <p id="simFeedback" class="text-xs text-slate-300 text-center mt-3 bg-indigo-950/60 p-2.5 rounded-lg border border-indigo-800/50">
+                        點擊「開始數據淘金模擬」觀察在沒有任何真實效應下，操弄分析管道如何偽造顯著性。
+                    </p>
+                </div>
+            </div>
+        </section>
+
+        <section id="protocols" class="bg-white rounded-2xl shadow-sm border border-slate-200 p-6 sm:p-8">
+            <div class="mb-6">
+                <span class="text-indigo-600 font-bold text-xs uppercase tracking-wider">解決方案</span>
+                <h2 class="text-2xl sm:text-3xl font-extrabold text-slate-900 mt-1">現代開放科學（Open Science）五大防禦規範</h2>
+            </div>
+
+            <p class="text-slate-600 leading-relaxed mb-8">
+                為了克服 $p$-hacking 並振興學術誠信，國際學術界已全面推動「開放科學工作流程」。研究生應在研究生命周期的各個階段主動導入以下標準規範：
+            </p>
+
+            <div class="space-y-4 mb-10">
+                <div class="flex flex-col sm:flex-row items-start sm:items-center gap-4 p-5 rounded-xl bg-slate-50 border border-slate-200">
+                    <div class="bg-indigo-600 text-white font-black rounded-lg px-3 py-1.5 text-sm shrink-0">
+                        規範 1
+                    </div>
+                    <div class="flex-1">
+                        <h3 class="font-bold text-slate-900 text-base mb-1">事前檢定力分析 (A Priori Power Analysis)</h3>
+                        <p class="text-xs sm:text-sm text-slate-600">
+                            在收集數據前，依據預期效應值（Effect Size，如 Cohen's $d$ 或 $\eta^2$）與預設檢定力（通常 $1 - \beta \ge 0.80$），精算所需最小樣本數，嚴格禁止邊收集邊檢定。
+                        </p>
+                    </div>
+                </div>
+
+                <div class="flex flex-col sm:flex-row items-start sm:items-center gap-4 p-5 rounded-xl bg-slate-50 border border-slate-200">
+                    <div class="bg-indigo-600 text-white font-black rounded-lg px-3 py-1.5 text-sm shrink-0">
+                        規範 2
+                    </div>
+                    <div class="flex-1">
+                        <h3 class="font-bold text-slate-900 text-base mb-1">研究預先註冊 (Preregistration) 與 註冊報告 (Registered Reports)</h3>
+                        <p class="text-xs sm:text-sm text-slate-600">
+                            在收案前將假說、收案標準、變數定義與統計分析模型上傳至 OSF (Open Science Framework) 時間戳凍結。Registered Reports 更是資料收集前即通過審稿並獲得「原則性接受（In-principle Acceptance）」。
+                        </p>
+                    </div>
+                </div>
+
+                <div class="flex flex-col sm:flex-row items-start sm:items-center gap-4 p-5 rounded-xl bg-slate-50 border border-slate-200">
+                    <div class="bg-indigo-600 text-white font-black rounded-lg px-3 py-1.5 text-sm shrink-0">
+                        規範 3
+                    </div>
+                    <div class="flex-1">
+                        <h3 class="font-bold text-slate-900 text-base mb-1">嚴格區分「驗證性」與「探索性」分析</h3>
+                        <p class="text-xs sm:text-sm text-slate-600">
+                            論文中必須坦誠劃分：預先註冊對應的分析為「驗證性（Confirmatory）」，事後靈感觸發的數據挖掘必須明確標註為「探索性（Exploratory）」，後者僅能作為未來研究之假說。
+                        </p>
+                    </div>
+                </div>
+
+                <div class="flex flex-col sm:flex-row items-start sm:items-center gap-4 p-5 rounded-xl bg-slate-50 border border-slate-200">
+                    <div class="bg-indigo-600 text-white font-black rounded-lg px-3 py-1.5 text-sm shrink-0">
+                        規範 4
+                    </div>
+                    <div class="flex-1">
+                        <h3 class="font-bold text-slate-900 text-base mb-1">落實多重檢定校正 (Multiple Testing Corrections)</h3>
+                        <p class="text-xs sm:text-sm text-slate-600">
+                            若研究包含多次比較，應主動使用 Bonferroni 校正（$\alpha' = \alpha / k$）或控制錯誤發現率的 FDR (Benjamini-Hochberg) 程序調整顯著門檻。
+                        </p>
+                    </div>
+                </div>
+
+                <div class="flex flex-col sm:flex-row items-start sm:items-center gap-4 p-5 rounded-xl bg-slate-50 border border-slate-200">
+                    <div class="bg-indigo-600 text-white font-black rounded-lg px-3 py-1.5 text-sm shrink-0">
+                        規範 5
+                    </div>
+                    <div class="flex-1">
+                        <h3 class="font-bold text-slate-900 text-base mb-1">開放數據與透明分析碼 (Open Data & Open Code)</h3>
+                        <p class="text-xs sm:text-sm text-slate-600">
+                            在符合受試者保護原則下，將去識別化原始數據、實驗刺激材料與完整分析腳本（R, Python 或 Stata）上傳至公開儲存庫，實現 100% 獨立可重現性。
+                        </p>
+                    </div>
+                </div>
+            </div>
+
+            <div class="bg-slate-50 p-5 rounded-xl border border-slate-200">
+                <h3 class="text-sm font-bold text-slate-700 text-center mb-2">多重檢定下不同校正方法之顯著門檻 ($\alpha$) 比較</h3>
+                <div class="chart-container">
+                    <canvas id="correctionChart"></canvas>
+                </div>
+                <p class="text-xs text-slate-500 text-center mt-3">
+                    圖表說明：當檢定次數增加，Bonferroni 門檻以 $\alpha/k$ 急速收縮，提供最嚴格的 $\text{FWER}$ 控制；BH (FDR) 的門檻並非單一數值，而是隨排名遞增的階梯 $\left(\frac{i}{k}\right)Q$（此處以其平均值 $\frac{(k+1)\alpha}{2k}$ 呈現，完整階梯見附錄 C 表格），因此在大規模篩選（如基因組／腦影像學）中能維持較佳的統計檢定力。
+                </p>
+            </div>
+        </section>
+
+        <section id="checklist" class="bg-white rounded-2xl shadow-sm border border-slate-200 p-6 sm:p-8">
+            <div class="mb-6">
+                <span class="text-indigo-600 font-bold text-xs uppercase tracking-wider">實務自我評估</span>
+                <h2 class="text-2xl sm:text-3xl font-extrabold text-slate-900 mt-1">研究生論文提交前「研究嚴謹度」自我檢核表</h2>
+            </div>
+
+            <p class="text-slate-600 leading-relaxed mb-6 text-sm sm:text-base">
+                在將論文初稿交給指導教授或送交學位審查委員會前，請逐一勾選以下項目以計算你的「開放科學誠信指數」：
+            </p>
+
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-8 items-start">
+                <div class="lg:col-span-2 space-y-3" id="checklistContainer">
+                    <label class="flex items-start gap-3 p-3.5 rounded-xl bg-slate-50 border border-slate-200 cursor-pointer hover:bg-indigo-50/50 transition-colors">
+                        <input type="checkbox" class="chk-item mt-1 w-4 h-4 text-indigo-600 rounded border-slate-300 focus:ring-indigo-500">
+                        <span class="text-xs sm:text-sm text-slate-700">研究開始前已透過工具（如 G*Power）進行檢定力分析並確定樣本數。</span>
+                    </label>
+                    <label class="flex items-start gap-3 p-3.5 rounded-xl bg-slate-50 border border-slate-200 cursor-pointer hover:bg-indigo-50/50 transition-colors">
+                        <input type="checkbox" class="chk-item mt-1 w-4 h-4 text-indigo-600 rounded border-slate-300 focus:ring-indigo-500">
+                        <span class="text-xs sm:text-sm text-slate-700">收案前已在 OSF 或 AsPredicted 等公開平台完成研究預先註冊（Preregistration）。</span>
+                    </label>
+                    <label class="flex items-start gap-3 p-3.5 rounded-xl bg-slate-50 border border-slate-200 cursor-pointer hover:bg-indigo-50/50 transition-colors">
+                        <input type="checkbox" class="chk-item mt-1 w-4 h-4 text-indigo-600 rounded border-slate-300 focus:ring-indigo-500">
+                        <span class="text-xs sm:text-sm text-slate-700">完全遵循預先設定的停止收案規則，未進行中途窺視與顯著即停（Optional Stopping）。</span>
+                    </label>
+                    <label class="flex items-start gap-3 p-3.5 rounded-xl bg-slate-50 border border-slate-200 cursor-pointer hover:bg-indigo-50/50 transition-colors">
+                        <input type="checkbox" class="chk-item mt-1 w-4 h-4 text-indigo-600 rounded border-slate-300 focus:ring-indigo-500">
+                        <span class="text-xs sm:text-sm text-slate-700">論文中完整報告了所有測量過的變數與實驗條件，無任何隱瞞。</span>
+                    </label>
+                    <label class="flex items-start gap-3 p-3.5 rounded-xl bg-slate-50 border border-slate-200 cursor-pointer hover:bg-indigo-50/50 transition-colors">
+                        <input type="checkbox" class="chk-item mt-1 w-4 h-4 text-indigo-600 rounded border-slate-300 focus:ring-indigo-500">
+                        <span class="text-xs sm:text-sm text-slate-700">離群值與極端值處理原則獨立於「是否達統計顯著」之外，並已明確記載。</span>
+                    </label>
+                    <label class="flex items-start gap-3 p-3.5 rounded-xl bg-slate-50 border border-slate-200 cursor-pointer hover:bg-indigo-50/50 transition-colors">
+                        <input type="checkbox" class="chk-item mt-1 w-4 h-4 text-indigo-600 rounded border-slate-300 focus:ring-indigo-500">
+                        <span class="text-xs sm:text-sm text-slate-700">針對多重比較已採用適當校正方法（如 Bonferroni 或 FDR）。</span>
+                    </label>
+                    <label class="flex items-start gap-3 p-3.5 rounded-xl bg-slate-50 border border-slate-200 cursor-pointer hover:bg-indigo-50/50 transition-colors">
+                        <input type="checkbox" class="chk-item mt-1 w-4 h-4 text-indigo-600 rounded border-slate-300 focus:ring-indigo-500">
+                        <span class="text-xs sm:text-sm text-slate-700">除了 $p$ 值外，同時完整報告效應值（Effect Size）與 95% 信賴區間（CI）。</span>
+                    </label>
+                    <label class="flex items-start gap-3 p-3.5 rounded-xl bg-slate-50 border border-slate-200 cursor-pointer hover:bg-indigo-50/50 transition-colors">
+                        <input type="checkbox" class="chk-item mt-1 w-4 h-4 text-indigo-600 rounded border-slate-300 focus:ring-indigo-500">
+                        <span class="text-xs sm:text-sm text-slate-700">去識別化原始資料與分析代碼已準備完畢，可提供獨立重複驗證。</span>
+                    </label>
+                </div>
+
+                <div class="bg-indigo-900 text-white p-6 rounded-2xl text-center space-y-4 sticky top-20">
+                    <h3 class="text-sm font-semibold text-indigo-200">研究透明與嚴謹度評分</h3>
+                    <div id="scoreText" class="text-4xl sm:text-5xl font-black text-amber-400 font-mono">0 %</div>
+                    <p id="scoreFeedback" class="text-xs text-indigo-200 leading-relaxed">
+                        請勾選左側符合你目前研究狀況的項目。
+                    </p>
+                    <div class="w-full bg-indigo-950 rounded-full h-3 overflow-hidden border border-indigo-700/50">
+                        <div id="scoreBar" class="bg-amber-400 h-full w-0 transition-all duration-500"></div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <section id="appendix" class="bg-white rounded-2xl shadow-sm border border-slate-200 p-6 sm:p-8 space-y-12">
+            <div>
+                <span class="text-indigo-600 font-bold text-xs uppercase tracking-wider">教材附錄</span>
+                <h2 class="text-2xl sm:text-3xl font-extrabold text-slate-900 mt-1">重點統計方法與技術深度解析</h2>
+                <p class="text-slate-600 leading-relaxed mt-2 text-sm sm:text-base">
+                    本章節系統化解構指南中提及之效應值（Effect Size）、統計檢定力（Power）、Bonferroni 校正與 FDR (Benjamini-Hochberg) 程序等核心方法學技術。
+                </p>
+            </div>
+
+            <div class="space-y-6">
+                <div class="flex items-center gap-3 border-b border-slate-200 pb-3">
+                    <div class="w-7 h-7 rounded-lg bg-indigo-600 text-white font-bold flex items-center justify-center text-sm">A</div>
+                    <h3 class="text-xl font-bold text-slate-900">效應值 (Effect Size)：超越 $p$ 值的實際影響力評估</h3>
+                </div>
+                <p class="text-sm text-slate-600 leading-relaxed">
+                    $p$ 值僅能回答「差異或效果是否可能純屬隨機現象」，但無法衡量「效果究竟有多大」。當樣本數 $N$ 非常龐大時，即使微不足道的差異也能達到 $p < 0.05$。因此，開放科學要求必須報告<strong>標準化效應值</strong>。
+                </p>
+
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    <div class="bg-slate-50 p-5 rounded-xl border border-slate-200 space-y-3">
+                        <div class="flex justify-between items-center">
+                            <h4 class="font-bold text-slate-800 text-base">Cohen's $d$ (平均數差異標準化)</h4>
+                            <span class="text-xs bg-indigo-100 text-indigo-700 px-2 py-1 rounded font-semibold">雙樣本 $t$ 檢定</span>
+                        </div>
+                        <p class="text-xs text-slate-600">
+                            用於比較兩組獨立平均數的差異，以兩組的合併標準差（Pooled SD）進行標準化：
+                        </p>
+                        <div class="bg-white p-3 rounded border border-slate-200 text-center font-mono text-sm overflow-x-auto text-indigo-900">
+                            $$d = \frac{\bar{X}_1 - \bar{X}_2}{s_{\text{pooled}}}, \quad s_{\text{pooled}} = \sqrt{\frac{(n_1-1)s_1^2 + (n_2-1)s_2^2}{n_1 + n_2 - 2}}$$
+                        </div>
+                        <div class="pt-2 text-xs text-slate-500">
+                            <strong class="text-slate-700">Cohen 判讀基準：</strong>
+                            <div class="grid grid-cols-3 gap-2 mt-1 text-center font-mono">
+                                <div class="bg-white p-1.5 rounded border border-slate-200"><span class="text-indigo-600 font-bold">$0.2$</span> 小效果</div>
+                                <div class="bg-white p-1.5 rounded border border-slate-200"><span class="text-indigo-600 font-bold">$0.5$</span> 中效果</div>
+                                <div class="bg-white p-1.5 rounded border border-slate-200"><span class="text-indigo-600 font-bold">$0.8$</span> 大效果</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="bg-slate-50 p-5 rounded-xl border border-slate-200 space-y-3">
+                        <div class="flex justify-between items-center">
+                            <h4 class="font-bold text-slate-800 text-base">Eta-Squared ($\eta^2$) 與 Partial $\eta^2$</h4>
+                            <span class="text-xs bg-purple-100 text-purple-700 px-2 py-1 rounded font-semibold">ANOVA 變異數分析</span>
+                        </div>
+                        <p class="text-xs text-slate-600">
+                            衡量自變數（因子）能解釋依變數總變異數的百分比。偏 Eta 平方 ($\eta_p^2$) 排除其他因子的影響：
+                        </p>
+                        <div class="bg-white p-3 rounded border border-slate-200 text-center font-mono text-sm overflow-x-auto text-purple-900">
+                            $$\eta^2 = \frac{SS_{\text{effect}}}{SS_{\text{total}}}, \quad \eta_p^2 = \frac{SS_{\text{effect}}}{SS_{\text{effect}} + SS_{\text{error}}}$$
+                        </div>
+                        <div class="pt-2 text-xs text-slate-500">
+                            <strong class="text-slate-700">判讀基準 ($\eta^2 / \eta_p^2$)：</strong>
+                            <div class="grid grid-cols-3 gap-2 mt-1 text-center font-mono">
+                                <div class="bg-white p-1.5 rounded border border-slate-200"><span class="text-purple-600 font-bold">$0.01$</span> 小效果</div>
+                                <div class="bg-white p-1.5 rounded border border-slate-200"><span class="text-purple-600 font-bold">$0.06$</span> 中效果</div>
+                                <div class="bg-white p-1.5 rounded border border-slate-200"><span class="text-purple-600 font-bold">$0.14$</span> 大效果</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="space-y-6">
+                <div class="flex items-center gap-3 border-b border-slate-200 pb-3">
+                    <div class="w-7 h-7 rounded-lg bg-indigo-600 text-white font-bold flex items-center justify-center text-sm">B</div>
+                    <h3 class="text-xl font-bold text-slate-900">統計檢定力 (Statistical Power, $1-\beta$) 與四要素槓桿數學公式解密</h3>
+                </div>
+                <p class="text-sm text-slate-600 leading-relaxed">
+                    <strong>檢定力（Power, $1-\beta$）</strong> 代表「當真實效應存在（$H_1$ 為真）時，研究能成功偵測到並拒絕虛無假說的機率」。學術界公認的標準檢定力門檻為 $\ge 0.80$（即允許 20% 的第二型錯誤風險 $\beta$）。
+                </p>
+
+                <div class="bg-indigo-950 text-indigo-100 p-6 rounded-2xl space-y-6">
+                    <div>
+                        <h4 class="font-bold text-amber-400 text-sm mb-2">統計檢定力（Power）正態近似數學公式</h4>
+                        <p class="text-xs text-indigo-200 leading-relaxed mb-3">
+                            以雙尾 $z$ 檢定（或大樣本 $t$ 檢定）為例，統計檢定力 $1-\beta$ 可由標準正態分布之累積分布函數（Cumulative Distribution Function, $\Phi$）近似表達。<strong class="text-amber-300">關鍵在於「非中心性參數（noncentrality）」隨設計而異，單樣本與雙樣本的公式並不相同</strong>：
+                        </p>
+                        <div class="bg-indigo-900/90 border border-indigo-700/60 p-4 rounded-xl text-center font-mono text-sm sm:text-base text-amber-300 font-bold shadow-inner overflow-x-auto space-y-2">
+                            <div>單樣本／配對設計（樣本數 $N$）：$\ \text{Power} \approx \Phi \left( |d| \sqrt{N} - z_{1 - \alpha / 2} \right)$</div>
+                            <div>雙樣本獨立設計（每組 $n$）：$\ \text{Power} \approx \Phi \left( |d| \sqrt{n/2} - z_{1 - \alpha / 2} \right)$</div>
+                        </div>
+                        <p class="text-xs text-indigo-300 mt-2">
+                            其中 $z_{1 - \alpha / 2}$ 為對應顯著水準 $\alpha$ 的正態分位數（例如當 $\alpha = 0.05$ 時，$z_{0.975} \approx 1.96$）。雙樣本設計因需同時估計兩組平均數，訊號被 $\sqrt{2}$ 稀釋，故所需樣本數遠高於單樣本設計。
+                        </p>
+                    </div>
+
+                    <div class="border-t border-indigo-800/80 pt-5">
+                        <h4 class="font-bold text-amber-400 text-sm mb-2">衍生：事前最小所需樣本數 ($N$) 推導公式</h4>
+                        <p class="text-xs text-indigo-200 leading-relaxed mb-3">
+                            將上式反解可導出研究事前規劃（A Priori Power Analysis）時，為了達到目標檢定力 $1-\beta$ 與顯著水準 $\alpha$，所必需收集的最小樣本數算式：
+                        </p>
+                        <div class="bg-indigo-900/90 border border-indigo-700/60 p-4 rounded-xl text-center font-mono text-sm sm:text-base text-emerald-300 font-bold shadow-inner overflow-x-auto space-y-2">
+                            <div>單樣本／配對：$\ N \approx \left( \dfrac{z_{1 - \alpha / 2} + z_{1 - \beta}}{|d|} \right)^2$</div>
+                            <div>雙樣本（每組 $n$）：$\ n \approx 2\left( \dfrac{z_{1 - \alpha / 2} + z_{1 - \beta}}{|d|} \right)^2$</div>
+                        </div>
+                        <p class="text-xs text-indigo-300 mt-2">
+                            例如：預設 $\alpha = 0.05$（$z_{0.975}=1.96$），目標 $80\%$ Power（$z_{0.80}=0.84$），預期 Cohen's $d = 0.50$（中等效果），則 $\left(\frac{1.96 + 0.84}{0.50}\right)^2 = (5.6)^2 \approx 31.4$。此值是<strong class="text-emerald-300">單樣本／配對設計所需的總樣本數（約 32 人）</strong>；若為兩組獨立比較，則需 <strong class="text-emerald-300">每組約 63 人、總計約 126 人</strong>。
+                        </p>
+                        <p class="text-xs text-amber-200/90 mt-2 bg-amber-500/10 border border-amber-400/30 rounded-lg p-2.5">
+                            ⚠️ <strong>最常見的檢定力誤算：</strong>把單樣本公式算出的 $N \approx 31.4$ 誤當成「每組 32 人」。這會讓雙組實驗的實際檢定力只剩約 $50\%$，而非預期的 $80\%$。以 $t$ 分布精算（如 G*Power）之標準答案為<strong>每組 64 人、總計 128 人</strong>；上述正態近似的 63 人略低於此，是因為未計入 $t$ 分布較厚的尾端，正式報告請以 G*Power 等軟體的數值為準。
+                        </p>
+                    </div>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 pt-2 border-t border-indigo-800/80">
+                        <div class="bg-indigo-900/80 p-4 rounded-xl border border-indigo-700/50">
+                            <div class="text-amber-400 font-bold text-sm mb-1">1. 顯著水準 $\alpha$</div>
+                            <div class="text-xs text-indigo-300">臨界值 $z_{1-\alpha/2}$。$\alpha$ 設越嚴格（如 $0.01$），臨界值越高，Power 越低。</div>
+                        </div>
+                        <div class="bg-indigo-900/80 p-4 rounded-xl border border-indigo-700/50">
+                            <div class="text-amber-400 font-bold text-sm mb-1">2. 效應值 Effect Size ($d$)</div>
+                            <div class="text-xs text-indigo-300">真實現象強度。由公式可知 $N$ 與 $d^2$ 成反比，效應減半，所需樣本數增為 4 倍！</div>
+                        </div>
+                        <div class="bg-indigo-900/80 p-4 rounded-xl border border-indigo-700/50">
+                            <div class="text-amber-400 font-bold text-sm mb-1">3. 樣本數 $N$</div>
+                            <div class="text-xs text-indigo-300">控制槓桿。單樣本設計中 $|d|\sqrt{N}$ 決定訊號強度；雙樣本設計則為 $|d|\sqrt{n/2}$。</div>
+                        </div>
+                        <div class="bg-indigo-900/80 p-4 rounded-xl border border-indigo-700/50">
+                            <div class="text-amber-400 font-bold text-sm mb-1">4. 檢定力 $1-\beta$</div>
+                            <div class="text-xs text-indigo-300">臨界值 $z_{1-\beta}$。成功發現真相的機率，學術公認目標為 $\ge 0.80$。</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="space-y-6">
+                <div class="flex items-center gap-3 border-b border-slate-200 pb-3">
+                    <div class="w-7 h-7 rounded-lg bg-indigo-600 text-white font-bold flex items-center justify-center text-sm">C</div>
+                    <h3 class="text-xl font-bold text-slate-900">多重檢定校正：Bonferroni 校正 vs. Benjamini-Hochberg (FDR) 程序</h3>
+                </div>
+                <p class="text-sm text-slate-600 leading-relaxed">
+                    當我們在同一份研究中進行 $k$ 次統計比較時，傳統的單次 $\alpha = 0.05$ 門檻會失效。學術界依據研究情境提供兩種主要校正策略：
+                </p>
+
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                    <div class="bg-slate-50 p-5 rounded-xl border border-slate-200 space-y-4">
+                        <div class="flex justify-between items-center border-b border-slate-200 pb-3">
+                            <h4 class="font-bold text-slate-800 text-base">1. Bonferroni 校正 (FWER 控制)</h4>
+                            <span class="text-xs bg-rose-100 text-rose-700 px-2 py-1 rounded font-semibold">保守型校正</span>
+                        </div>
+                        <p class="text-xs text-slate-600 leading-relaxed">
+                            <strong>目標：</strong> 控制「整體型第一型錯誤率（FWER）」，要求在所有 $k$ 次檢定中，<strong>至少出現一次假陽性</strong>的機率不超過 $\alpha$。
+                        </p>
+                        <div class="bg-white p-3 rounded border border-slate-200 text-center font-mono text-sm text-rose-700">
+                            $$\alpha' = \frac{\alpha}{k} \quad \text{或校正後 } p_{\text{adjusted}} = \min(1, k \cdot p_{\text{raw}})$$
+                        </div>
+                        <div class="text-xs text-slate-500 space-y-1">
+                            <p><strong class="text-slate-700">優點：</strong> 極度嚴謹，將「整份研究出現任何假陽性」的機率壓在 $\alpha$ 以內（並非完全消除假陽性）。</p>
+                            <p><strong class="text-slate-700">缺點：</strong> 當 $k$ 很大時（如 $k=100$），門檻縮小至 $\alpha'=0.0005$，會大幅犧牲 Power（型二錯誤暴增）。適用於比較次數少的嚴肅實驗。
+                            </p>
+                        </div>
+                    </div>
+
+                    <div class="bg-slate-50 p-5 rounded-xl border border-slate-200 space-y-4">
+                        <div class="flex justify-between items-center border-b border-slate-200 pb-3">
+                            <h4 class="font-bold text-slate-800 text-base">2. Benjamini-Hochberg 程序 (FDR 控制)</h4>
+                            <span class="text-xs bg-emerald-100 text-emerald-700 px-2 py-1 rounded font-semibold">彈性靈敏型校正</span>
+                        </div>
+                        <p class="text-xs text-slate-600 leading-relaxed">
+                            <strong>目標：</strong> 控制「錯誤發現率（False Discovery Rate, FDR）」，即在所有被宣稱顯著（拒絕 $H_0$）的結果中，允許<strong>假陽性佔據固定比例 $Q$</strong>（通常為 $5\%$）。
+                        </p>
+                        <div class="bg-white p-3 rounded border border-slate-200 text-center font-mono text-sm text-emerald-700">
+                            $$\text{臨界門檻 } Q_i = \left(\frac{i}{k}\right) Q$$
+                        </div>
+                        <div class="text-xs text-slate-500 space-y-1">
+                            <p><strong class="text-slate-700">優點：</strong> 在大量探索性檢定（如基因組學、腦影像、多量表篩選）中保持優異的統計檢定力。</p>
+                            <p><strong class="text-slate-700">缺點：</strong> 允許極少數假陽性存在，需後續獨立驗證。</p>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="bg-slate-900 text-white p-5 rounded-xl space-y-4">
+                    <h4 class="font-bold text-amber-400 text-sm">演算法實例：Benjamini-Hochberg (BH) 程序 4 步驟執行圖解</h4>
+                    <p class="text-xs text-slate-300">
+                        假設研究進行了 $k=5$ 次檢定，預設 $\text{FDR } Q = 0.05$。觀察 BH 程序如何動態決定顯著門檻：
+                    </p>
+
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left text-xs border-collapse">
+                            <thead>
+                                <tr class="border-b border-slate-700 text-slate-400 font-mono">
+                                    <th class="p-2">步驟 1: 排序等級 ($i$)</th>
+                                    <th class="p-2">原始 $p$ 值 ($p_{(i)}$)</th>
+                                    <th class="p-2">步驟 2: 計算臨界門檻 $\frac{i}{k} Q$</th>
+                                    <th class="p-2">比較條件 $p_{(i)} \le Q_i$</th>
+                                    <th class="p-2">步驟 3 & 4: 判定結果</th>
+                                </tr>
+                            </thead>
+                            <tbody class="font-mono divide-y divide-slate-800 text-slate-200">
+                                <tr>
+                                    <td class="p-2 text-indigo-400">$i = 1$ (最小)</td>
+                                    <td class="p-2">0.003</td>
+                                    <td class="p-2 text-amber-300 font-bold">$(1/5) \times 0.05 = 0.010$</td>
+                                    <td class="p-2 text-emerald-400">$0.003 \le 0.010$ (符合)</td>
+                                    <td class="p-2 text-emerald-400 font-bold">✅ 達統計顯著</td>
+                                </tr>
+                                <tr>
+                                    <td class="p-2 text-indigo-400">$i = 2$</td>
+                                    <td class="p-2">0.015</td>
+                                    <td class="p-2 text-amber-300 font-bold">$(2/5) \times 0.05 = 0.020$</td>
+                                    <td class="p-2 text-emerald-400">$0.015 \le 0.020$ (符合)</td>
+                                    <td class="p-2 text-emerald-400 font-bold">✅ 達統計顯著 ($k^*=2$)</td>
+                                </tr>
+                                <tr class="bg-rose-950/30">
+                                    <td class="p-2 text-indigo-400">$i = 3$</td>
+                                    <td class="p-2">0.035</td>
+                                    <td class="p-2 text-amber-300 font-bold">$(3/5) \times 0.05 = 0.030$</td>
+                                    <td class="p-2 text-rose-400">$0.035 > 0.030$ (不符合)</td>
+                                    <td class="p-2 text-rose-400">❌ 未達顯著</td>
+                                </tr>
+                                <tr class="bg-rose-950/30">
+                                    <td class="p-2 text-indigo-400">$i = 4$</td>
+                                    <td class="p-2">0.042</td>
+                                    <td class="p-2 text-amber-300 font-bold">$(4/5) \times 0.05 = 0.040$</td>
+                                    <td class="p-2 text-rose-400">$0.042 > 0.040$ (不符合)</td>
+                                    <td class="p-2 text-rose-400">❌ 未達顯著</td>
+                                </tr>
+                                <tr class="bg-rose-950/30">
+                                    <td class="p-2 text-indigo-400">$i = 5$ (最大)</td>
+                                    <td class="p-2">0.080</td>
+                                    <td class="p-2 text-amber-300 font-bold">$(5/5) \times 0.05 = 0.050$</td>
+                                    <td class="p-2 text-rose-400">$0.080 > 0.050$ (不符合)</td>
+                                    <td class="p-2 text-rose-400">❌ 未達顯著</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                    <p class="text-xs text-indigo-200 pt-2 border-t border-slate-800">
+                        💡 <strong>BH 程序規則邏輯：</strong> 從最大的排序往下比對，找到第一個滿足 $p_{(i)} \le Q_i$ 的最大等級（本例中 $k^* = 2$），則該等級及所有小於它的 $p$ 值（$i \le k^*$）皆判定為達統計顯著。
+                    </p>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <footer class="bg-slate-900 text-slate-400 py-8 px-4 text-center border-t border-slate-800 text-xs">
+        <div class="max-w-7xl mx-auto space-y-2">
+            <p>🎓 研究生學術研究指南：拆解 p-hacking 與實踐開放科學規範</p>
+            <p>倡導可重現性科學 (Reproducible Science) 與研究倫理 | 參考標準：OSF, APA 7th, CONSORT Standard</p>
+        </div>
+    </footer>
+
+    <script>
+        function wrapLabel(str, maxLen = 16) {
+            if (typeof str !== 'string' || str.length <= maxLen) return str;
+            const words = str.split(' ');
+            const lines = [];
+            let currentLine = '';
+            words.forEach(word => {
+                if ((currentLine + ' ' + word).trim().length > maxLen) {
+                    if (currentLine) lines.push(currentLine.trim());
+                    currentLine = word;
+                } else {
+                    currentLine += (currentLine ? ' ' : '') + word;
+                }
+            });
+            if (currentLine) lines.push(currentLine.trim());
+            return lines;
+        }
+
+        const commonTooltipConfig = {
+            callbacks: {
+                title: function(tooltipItems) {
+                    const item = tooltipItems[0];
+                    let label = item.chart.data.labels[item.dataIndex];
+                    if (Array.isArray(label)) {
+                        return label.join(' ');
+                    } else {
+                        return label;
+                    }
+                }
+            }
+        };
+
+        const fwerCtx = document.getElementById('fwerChart').getContext('2d');
+        const kValues = [1, 2, 3, 5, 10, 15, 20, 30, 50];
+        const fwerData = kValues.map(k => ((1 - Math.pow(0.95, k)) * 100).toFixed(1));
+        const fwerLabels = kValues.map(k => wrapLabel(`獨立檢定次數 k=${k}`));
+
+        new Chart(fwerCtx, {
+            type: 'line',
+            data: {
+                labels: fwerLabels,
+                datasets: [{
+                    label: '假陽性膨脹率 (%)',
+                    data: fwerData,
+                    borderColor: '#f43f5e',
+                    backgroundColor: 'rgba(244, 63, 94, 0.15)',
+                    fill: true,
+                    tension: 0.3,
+                    pointBackgroundColor: '#f43f5e',
+                    pointRadius: 4
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    tooltip: commonTooltipConfig,
+                    legend: { display: false }
+                },
+                scales: {
+                    y: {
+                        beginAtZero: true,
+                        max: 100,
+                        title: { display: true, text: '累積假陽性機率 (%)', font: { size: 11 } }
+                    },
+                    x: {
+                        ticks: { font: { size: 10 } }
+                    }
+                }
+            }
+        });
+
+        const repCtx = document.getElementById('replicationChart').getContext('2d');
+        const repRawLabels = ['心理學 (Psychology)', '癌症生物學 (Cancer Bio)', '實驗經濟學 (Economics)', '社會科學 Nature/Science (Social Sci)'];
+        const repWrappedLabels = repRawLabels.map(l => wrapLabel(l));
+
+        new Chart(repCtx, {
+            type: 'bar',
+            data: {
+                labels: repWrappedLabels,
+                datasets: [
+                    {
+                        label: '原始研究宣稱顯著率 (%)',
+                        data: [97, 100, 100, 100],
+                        backgroundColor: '#6366f1'
+                    },
+                    {
+                        label: '獨立重現成功率 (%)',
+                        data: [36, 46, 61, 62],
+                        backgroundColor: '#06b6d4'
+                    }
+                ]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    tooltip: commonTooltipConfig,
+                    legend: { position: 'bottom', labels: { font: { size: 11 } } }
+                },
+                scales: {
+                    y: {
+                        beginAtZero: true,
+                        max: 100,
+                        title: { display: true, text: '百分比 (%)', font: { size: 11 } }
+                    }
+                }
+            }
+        });
+
+        const corrCtx = document.getElementById('correctionChart').getContext('2d');
+        const corrRawLabels = ['1 次比較', '5 次比較', '10 次比較', '20 次比較', '50 次比較'];
+        const corrWrappedLabels = corrRawLabels.map(l => wrapLabel(l));
+
+        new Chart(corrCtx, {
+            type: 'bar',
+            data: {
+                labels: corrWrappedLabels,
+                datasets: [
+                    {
+                        label: '未校正 alpha 門檻',
+                        data: [0.05, 0.05, 0.05, 0.05, 0.05],
+                        backgroundColor: '#f97316'
+                    },
+                    {
+                        label: 'BH (FDR) 門檻階梯之平均值',
+                        data: [0.05, 0.03, 0.0275, 0.02625, 0.0255],
+                        backgroundColor: '#8b5cf6'
+                    },
+                    {
+                        label: 'Bonferroni 校正後單次 alpha 門檻',
+                        data: [0.05, 0.01, 0.005, 0.0025, 0.001],
+                        backgroundColor: '#10b981'
+                    }
+                ]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    tooltip: commonTooltipConfig,
+                    legend: { position: 'bottom', labels: { font: { size: 11 } } }
+                },
+                scales: {
+                    y: {
+                        beginAtZero: true,
+                        max: 0.06,
+                        title: { display: true, text: 'Alpha 顯著水準門檻', font: { size: 11 } }
+                    }
+                }
+            }
+        });
+
+        const SIM_RUNS = 1000;
+        const SIM_N_MAX = 100;
+
+        // Box-Muller：由 U(0,1) 生成標準常態亂數，作為「完全無真實效應」的原始資料。
+        let spareNormal = null;
+        function randomNormal() {
+            if (spareNormal !== null) {
+                const v = spareNormal;
+                spareNormal = null;
+                return v;
+            }
+            let u1 = 0, u2 = 0;
+            while (u1 === 0) u1 = Math.random();
+            u2 = Math.random();
+            const r = Math.sqrt(-2 * Math.log(u1));
+            const theta = 2 * Math.PI * u2;
+            spareNormal = r * Math.sin(theta);
+            return r * Math.cos(theta);
+        }
+
+        // Abramowitz & Stegun 7.1.26 近似之誤差函數，用於標準常態累積分布 Phi(x)。
+        function erf(x) {
+            const sign = x < 0 ? -1 : 1;
+            const ax = Math.abs(x);
+            const t = 1 / (1 + 0.3275911 * ax);
+            const y = 1 - (((((1.061405429 * t - 1.453152027) * t) + 1.421413741) * t - 0.284496736) * t + 0.254829592) * t * Math.exp(-ax * ax);
+            return sign * y;
+        }
+
+        function normalCdf(x) {
+            return 0.5 * (1 + erf(x / Math.SQRT2));
+        }
+
+        // 單樣本雙尾 z 檢定（已知 sigma = 1），H0: mu = 0。
+        function twoTailedP(sum, n) {
+            const z = (sum / n) * Math.sqrt(n);
+            return 2 * (1 - normalCdf(Math.abs(z)));
+        }
+
+        const simVarsInput = document.getElementById('simVariables');
+        const simVarsVal = document.getElementById('simVariablesVal');
+        const simPeekingSelect = document.getElementById('simPeeking');
+        const runSimBtn = document.getElementById('runSimBtn');
+        const simFalsePositivesElem = document.getElementById('simFalsePositives');
+        const simRateElem = document.getElementById('simRate');
+        const simFeedback = document.getElementById('simFeedback');
+
+        simVarsInput.addEventListener('input', (e) => {
+            simVarsVal.textContent = `${e.target.value} 個`;
+        });
+
+        const simCtx = document.getElementById('simChart').getContext('2d');
+        let simChartInstance = new Chart(simCtx, {
+            type: 'bar',
+            data: {
+                labels: [wrapLabel('無顯著 p>=0.05'), wrapLabel('假陽性顯著 p<0.05')],
+                datasets: [{
+                    label: '模擬實驗個數',
+                    data: [0, 0],
+                    backgroundColor: ['#475569', '#f43f5e']
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    tooltip: commonTooltipConfig,
+                    legend: { display: false }
+                },
+                scales: {
+                    y: { beginAtZero: true, max: SIM_RUNS }
+                }
+            }
+        });
+
+        runSimBtn.addEventListener('click', () => {
+            const numVars = parseInt(simVarsInput.value);
+            const peekingMode = simPeekingSelect.value;
+
+            // 分析時點（樣本數）。後期分析包含早期樣本，故各次檢定彼此相關。
+            let looks = [SIM_N_MAX];
+            if (peekingMode === 'twice') looks = [50, SIM_N_MAX];
+            if (peekingMode === 'multiple') looks = [25, 50, 75, SIM_N_MAX];
+
+            let falsePositives = 0;
+
+            for (let exp = 0; exp < SIM_RUNS; exp++) {
+                // 每個依變數各自累積一條標準常態亂數序列（真實效應為零）。
+                const sums = new Float64Array(numVars);
+                let isSig = false;
+                let n = 0;
+
+                for (let li = 0; li < looks.length && !isSig; li++) {
+                    const target = looks[li];
+                    for (; n < target; n++) {
+                        for (let v = 0; v < numVars; v++) {
+                            sums[v] += randomNormal();
+                        }
+                    }
+                    for (let v = 0; v < numVars; v++) {
+                        if (twoTailedP(sums[v], n) < 0.05) {
+                            isSig = true;
+                            break;
+                        }
+                    }
+                }
+
+                if (isSig) falsePositives++;
+            }
+
+            const ratePct = (falsePositives / SIM_RUNS) * 100;
+            const rateStr = `${ratePct.toFixed(1)}%`;
+            simFalsePositivesElem.textContent = `${falsePositives} 次`;
+            simRateElem.textContent = rateStr;
+
+            simChartInstance.data.datasets[0].data = [SIM_RUNS - falsePositives, falsePositives];
+            simChartInstance.update();
+
+            const knobs = [];
+            if (numVars > 1) knobs.push(`測量 ${numVars} 個依變數`);
+            if (looks.length > 1) knobs.push(`中途窺視 ${looks.length - 1} 次`);
+            const knobText = knobs.length ? knobs.join('、') : '未使用任何研究者自由度';
+
+            if (ratePct <= 7) {
+                simFeedback.textContent = `目前設定（${knobText}）下假陽性率為 ${rateStr}，符合 alpha = 5% 的名目控制。但只要開始增加依變數或中途偷看，這個數字就會迅速上升。`;
+            } else if (ratePct <= 25) {
+                simFeedback.textContent = `⚠️ 警告：因為${knobText}，即使真實效應恰為零，仍有 ${rateStr} 的實驗淘金出「顯著」結果——已是名目 5% 的數倍。`;
+            } else {
+                simFeedback.textContent = `🚨 嚴重膨脹：在${knobText}的組合下，假陽性率高達 ${rateStr}。此時得到的 p < 0.05 幾乎只反映統計雜訊，而非任何真實效應。`;
+            }
+        });
+
+        const chkItems = document.querySelectorAll('.chk-item');
+        const scoreText = document.getElementById('scoreText');
+        const scoreFeedback = document.getElementById('scoreFeedback');
+        const scoreBar = document.getElementById('scoreBar');
+
+        function updateScore() {
+            let checkedCount = 0;
+            chkItems.forEach(item => {
+                if (item.checked) checkedCount++;
+            });
+
+            const total = chkItems.length;
+            const percentage = Math.round((checkedCount / total) * 100);
+
+            scoreText.textContent = `${percentage} %`;
+            scoreBar.style.width = `${percentage}%`;
+
+            if (percentage < 40) {
+                scoreFeedback.textContent = '高風險狀態：研究流程存在較多隱性自由度，建議重新檢視開源註冊與變數披露規範。';
+                scoreText.className = 'text-4xl sm:text-5xl font-black text-rose-400 font-mono';
+                scoreBar.className = 'bg-rose-500 h-full transition-all duration-500';
+            } else if (percentage < 80) {
+                scoreFeedback.textContent = '良好狀態：已具備基本開放科學防範意識，建議補齊預先註冊與數據開放項目。';
+                scoreText.className = 'text-4xl sm:text-5xl font-black text-amber-400 font-mono';
+                scoreBar.className = 'bg-amber-400 h-full transition-all duration-500';
+            } else {
+                scoreFeedback.textContent = '優秀標竿：符合國際最高規格的開放科學與嚴謹研究規範，值得作為學術同儕表率！';
+                scoreText.className = 'text-4xl sm:text-5xl font-black text-emerald-400 font-mono';
+                scoreBar.className = 'bg-emerald-400 h-full transition-all duration-500';
+            }
+        }
+
+        chkItems.forEach(item => {
+            item.addEventListener('change', updateScore);
+        });
+    </script>
+</body>
+</html>
